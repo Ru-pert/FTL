@@ -264,7 +264,7 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
 }
 
 /** Lichtschein um leuchtende Teile: nach außen schwächer werdend, im Pixelraster gestreut. */
-function drawGlow(ctx: CanvasRenderingContext2D, mask: Uint8Array, W: number, H: number, color: string): void {
+export function drawGlow(ctx: CanvasRenderingContext2D, mask: Uint8Array, W: number, H: number, color: string, strength = 1): void {
   if (!mask.some((v) => v)) return;
   const reach = 5;
   const dist = new Uint8Array(W * H);
@@ -288,12 +288,12 @@ function drawGlow(ctx: CanvasRenderingContext2D, mask: Uint8Array, W: number, H:
   for (let i = 0; i < dist.length; i++) {
     const d = dist[i];
     if (!d) continue;
-    const strength = 1 - (d - 1) / reach;
-    if (bayer(i % W, Math.floor(i / W)) > strength * 0.9 + 0.1) continue;
+    const falloff = 1 - (d - 1) / reach;
+    if (bayer(i % W, Math.floor(i / W)) > falloff * 0.9 + 0.1) continue;
     glow.data[i * 4] = r;
     glow.data[i * 4 + 1] = g;
     glow.data[i * 4 + 2] = b;
-    glow.data[i * 4 + 3] = Math.round(70 + strength * 90);
+    glow.data[i * 4 + 3] = Math.round((70 + falloff * 90) * strength);
   }
   const layer = document.createElement('canvas');
   layer.width = W;

@@ -6,6 +6,7 @@ import { loadoutFromProfile, nextCost, type Profile } from '../meta/profile';
 import { capacity, evasion, freePower, repairTarget } from '../sim/battle';
 import type { BattleState, ShipState, Side, SystemId } from '../sim/types';
 import { WEAPON_COLORS } from '../render/renderer';
+import { music } from './music';
 
 export interface Dialog {
   title: string;
@@ -122,6 +123,7 @@ export function renderBattleHud(state: BattleState, view: HudView): string {
       <div><b>Waffe</b> anklicken oder Taste 1, 2</div>
       <div>dann <b>Raum beim Gegner</b> anklicken</div>
       <div>Energie: <b>Links-</b> und <b>Rechtsklick</b></div>
+      <div><b>M</b>: Musik ${music.muted ? 'an' : 'aus'}schalten</div>
     </div>`;
   } else {
     html += `<div class="runline">${view.runLine}</div>`;
@@ -162,9 +164,9 @@ export function renderBaseHud(profile: Profile, message: string | null): string 
       <div class="dim">Start mit ${loadout.maxHull} Hülle · ${loadout.reactor} Energie · ${loadout.torpedoes} Torpedos</div>
       <div class="footrow">
         <div class="button big click" data-act="start">Durchlauf starten</div>
-        <span class="dim">Spielstand:</span>
-        <div class="button click" data-act="export">sichern</div>
-        <div class="button click" data-act="import">laden</div>
+        <div class="button click" data-act="export">Speichern</div>
+        <div class="button click" data-act="import">Laden</div>
+        <div class="button click" data-act="music">Musik ${music.muted ? 'aus' : 'an'}</div>
       </div>
     </div>
     ${message ? `<div class="message basemsg">${message}</div>` : ''}

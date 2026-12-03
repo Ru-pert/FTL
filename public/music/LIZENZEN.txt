@@ -1,0 +1,11 @@
+Musik im Spiel. Alle Stücke stehen unter CC0 1.0 (gemeinfrei, keine Namensnennung nötig).
+Die Dateien wurden in der Lautstärke angeglichen und neu kodiert.
+
+basis.mp3  "Pondering the Cosmos" von Ruskerdax
+           https://opengameart.org/content/pondering-the-cosmos
+kampf.mp3  "Pulse" aus "Dark Sci-Fi Audio Pack" von SRG774
+           https://opengameart.org/content/dark-sci-fi-audio-pack
+sieg.mp3   "Victory" aus "Dark Sci-Fi Audio Pack" von SRG774
+           https://opengameart.org/content/dark-sci-fi-audio-pack
+
+Lizenz: https://creativecommons.org/publicdomain/zero/1.0/

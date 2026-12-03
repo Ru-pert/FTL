@@ -23,6 +23,7 @@ import { roomAt, roomCenter, VIEW_H, VIEW_W } from './render/layout';
 import { projectilePos, Renderer } from './render/renderer';
 import { StationRenderer } from './render/station';
 import { type Dialog, Hud, renderBaseHud, renderBattleHud } from './ui/hud';
+import { music } from './ui/music';
 
 const stage = document.getElementById('stage') as HTMLDivElement;
 const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -137,6 +138,9 @@ const hud = new Hud(hudRoot, floatRoot, (act, data, secondary) => {
       applyPlayerDesign(profile.design);
       saveProfile(profile);
       break;
+    case 'music':
+      if (!secondary) music.toggle();
+      break;
     case 'start':
       if (!secondary) beginRun();
       break;
@@ -201,6 +205,7 @@ canvas.addEventListener('pointerdown', (ev) => {
 stage.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 window.addEventListener('keydown', (ev) => {
+  if (ev.code === 'KeyM') music.toggle();
   if (screen !== 'battle' || !state) return;
   if (ev.code === 'Space') {
     ev.preventDefault();
@@ -231,6 +236,7 @@ function handleEvents(): void {
         saveProfile(profile);
       }
       dialogAt = performance.now() + 1700;
+      if (state.outcome === 'victory') setTimeout(() => music.sting('music/sieg.mp3'), 900);
     }
   }
 }
@@ -278,6 +284,8 @@ function frame(now: number): void {
   const dtReal = Math.min(0.1, (now - lastTime) / 1000);
   lastTime = now;
   if (message && now > messageUntil) message = null;
+  music.want(screen === 'battle' ? 'kampf' : 'basis');
+  music.update(dtReal);
 
   if (screen === 'battle' && state && renderer && run) {
     if (!paused && state.outcome === 'ongoing') {

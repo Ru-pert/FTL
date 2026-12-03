@@ -57,9 +57,20 @@ bestehenden Titels: Name, Fraktionen, Schiffe, Grafik und Texte sind eigene.
 - Geschütze sind sichtbar und drehen sich zum Ziel (`buildTurretSprite`, Drehpunkte in
   `mounts` der Schiffsgrafik; ohne Angabe sitzen sie am Rand des Waffenraums).
 - Die Heimatbasis ist eine große Ringstation; das Schiff liegt klein am Dock, damit die
-  Station groß wirkt (Wunsch des Nutzers).
+  Station groß wirkt (Wunsch des Nutzers). Sie soll räumlich wirken, nicht flach: Sie wird
+  als kleine 3D-Szene gezeichnet (`src/render/station3d.ts`: Torus, Drehkörper, Kugel,
+  Zylinder, Kasten; Tiefenpuffer, Schattenwurf, Licht von links oben, Randlicht vom Planeten),
+  danach auf Pixel-Art-Farbstufen gerundet. Nicht gebaute Module zeigt sie als Hologramm.
 - Die Bedienoberfläche ist für 640×360 gebaut und wird per CSS um 1,5 vergrößert.
 - Schrift: VT323. Text gehört in die HTML-Oberfläche, nicht ins Canvas.
+
+## Musik
+
+- Liegt in `public/music/` (Basis, Kampf, Sieg-Jingle), alle Stücke CC0 von
+  opengameart.org; Quellen in `public/music/LIZENZEN.txt`. Neue Musik nur mit freier
+  Lizenz (CC0 bevorzugt) und Eintrag in dieser Datei.
+- Steuerung in `src/ui/music.ts`: startet nach der ersten Eingabe (Browser-Regel),
+  blendet zwischen Basis und Kampf über, Taste M oder Knopf schaltet stumm.
 
 ## Spielregeln
 
