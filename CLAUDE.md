@@ -66,9 +66,12 @@ bestehenden Titels: Name, Fraktionen, Schiffe, Grafik und Texte sind eigene.
 
 ## Musik
 
-- Liegt in `public/music/` (Basis, Kampf, Sieg-Jingle), alle Stücke CC0 von
+- Liegt in `public/music/` (Basis, Karte, Kampf, Sieg-Jingle), alle Stücke CC0 von
   opengameart.org; Quellen in `public/music/LIZENZEN.txt`. Neue Musik nur mit freier
   Lizenz (CC0 bevorzugt) und Eintrag in dieser Datei.
+- Wunsch des Nutzers: richtige Musik mit Melodie, keine Klangteppiche oder Geräusche.
+  Ich kann nicht hören; Kandidaten deshalb nach Messwerten (Tonwechsel, Tonart,
+  Rhythmus) und Beschreibung auswählen und das dem Nutzer so sagen.
 - Steuerung in `src/ui/music.ts`: startet nach der ersten Eingabe (Browser-Regel),
   blendet zwischen Basis und Kampf über, Taste M oder Knopf schaltet stumm.
 
@@ -78,22 +81,29 @@ bestehenden Titels: Name, Fraktionen, Schiffe, Grafik und Texte sind eigene.
   Antrieb (5 % Ausweichen je Energie).
 - Noch keine Crew: Beschädigte Systeme reparieren sich langsam selbst, freie
   Reaktorenergie beschleunigt das. Das Kachelraster ist für die spätere Crew ausgelegt.
-- Durchlauf (`src/sim/run.ts`): fünf Kämpfe in fester Reihenfolge. Hülle und Torpedos
-  bleiben erhalten, nach jedem Sieg eine von drei Belohnungen. Kristalle sind die
-  Währung; bei einer Niederlage behält man die Hälfte.
+- Durchlauf (`src/sim/run.ts`): Reise über die Sternenkarte eines Sektors
+  (`src/sim/map.ts`, 8 Spalten, zufällig erzeugt, Endgegner ganz rechts). Knoten: Kampf,
+  Ereignis, Händler, Endgegner. Jeder Sprung kostet 1 Treibstoff; ohne Treibstoff gibt
+  es einen Notsprung, der Hülle kostet. Gegner werden nach rechts stärker.
+  Hülle, Torpedos, Treibstoff und Kristalle bleiben erhalten. Nach jedem Sieg eine von
+  drei Belohnungen, oft auch Treibstoff als Beute. Kristalle sind die Währung (auch beim
+  Händler); bei einer Niederlage behält man die Hälfte.
+- Textereignisse stehen als Daten in `src/data/events.ts` (Wahlmöglichkeiten mit Kosten,
+  Folgen nach Gewicht ausgelost, auch Kämpfe).
 - Homebase (`src/data/modules.ts`, `src/meta/profile.ts`): sechs Module mit Stufen,
   bezahlt mit Kristallen. Sie ändern die Startausrüstung (`Loadout`) des Spielerschiffs.
   Die Station (`src/render/station.ts`) zeigt jede Stufe sichtbar.
 - Zwei Spielstände: Der Durchlauf lebt nur im Speicher (ein Neuladen bricht ihn ab),
   das Profil liegt in `localStorage` und lässt sich als Datei sichern und laden.
-- Schwierigkeit (Simulation mit einfachem Testspieler): Ohne Ausbau scheitert man am
-  Endgegner, mit halbem Ausbau gewinnt man klar. Die ersten vier Gegner sind eher leicht.
+- Schwierigkeit (Simulation mit einfachem Testspieler über die Karte): Ohne Ausbau
+  scheitert man am Endgegner, mit halbem Ausbau gewinnt man etwa 3 von 5, voll ausgebaut
+  immer. Normale Gegner machen kaum Schaden, das ist noch zu leicht.
 
 ## Meilensteine
 
 1. Kampf: ein Schiff gegen einen Gegner (fertig)
-2. Kleiner Durchlauf (Kette von Kämpfen) mit Homebase (spielbar, Feinschliff offen)
-3. Sternenkarte und Textereignisse
+2. Kleiner Durchlauf (Kette von Kämpfen) mit Homebase (fertig)
+3. Sternenkarte und Textereignisse (spielbar: ein Sektor, 12 Ereignisse, Händler)
 4. Crew
 5. Inhalte, Balancing, Sound, schönere Grafik
 

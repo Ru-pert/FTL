@@ -484,3 +484,100 @@ body {
   border-color: var(--hot);
   color: var(--hot);
 }
+
+/* Sternenkarte */
+.mapstatus {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mapstatus .name {
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.mapstatus .row .lbl {
+  width: auto;
+  min-width: 38px;
+}
+.crystal {
+  color: #8ff0ff;
+}
+.maptitle {
+  position: absolute;
+  left: 215px;
+  right: 110px;
+  top: 8px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+.maphint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  text-align: center;
+}
+.legend {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lg {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.lg.fight {
+  background: #ff5d4d;
+}
+.lg.event {
+  background: #ffd75e;
+}
+.lg.shop {
+  background: #6ee07a;
+}
+.lg.boss {
+  background: #ff3a6a;
+}
+.tooltip {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  text-align: center;
+  white-space: nowrap;
+}
+.mapmsg {
+  bottom: 24px;
+}
+.dialog.wide {
+  max-width: 470px;
+  width: 470px;
+  box-sizing: border-box;
+  text-align: left;
+  align-items: stretch;
+  line-height: 15px;
+}
+.dialog.wide .title {
+  text-align: center;
+}
+.dialog.wide .buttons {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.dialog.wide .button {
+  text-align: center;
+}

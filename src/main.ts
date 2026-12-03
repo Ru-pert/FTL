@@ -9,20 +9,28 @@ import { applyCommand, createBattle, DT, step } from './sim/battle';
 import {
   battleLoadout,
   battleSeed,
+  buyItem,
+  chooseEventOption,
   chooseReward,
+  finishEvent,
+  jumpTo,
+  JUMPS_TO_BOSS,
+  leaveShop,
   payout,
   resolveBattle,
   REWARDS,
   type RewardId,
   type RunState,
-  STAGES,
+  type ShopItemId,
   startRun,
 } from './sim/run';
 import type { BattleState, Command, SystemId } from './sim/types';
 import { roomAt, roomCenter, VIEW_H, VIEW_W } from './render/layout';
 import { projectilePos, Renderer } from './render/renderer';
 import { StationRenderer } from './render/station';
+import { nodeAt, StarmapRenderer } from './render/starmap';
 import { type Dialog, Hud, renderBaseHud, renderBattleHud } from './ui/hud';
+import { formatChanges, renderMapHud } from './ui/mapHud';
 import { music } from './ui/music';
 
 const stage = document.getElementById('stage') as HTMLDivElement;
@@ -32,11 +40,15 @@ const floatRoot = document.getElementById('floats') as HTMLDivElement;
 
 let profile: Profile = loadProfile();
 applyPlayerDesign(profile.design);
-let screen: 'base' | 'battle' = 'base';
+let screen: 'base' | 'map' | 'battle' = 'base';
+/** Ob die Kristalle des laufenden Durchlaufs schon ins Profil gebucht sind. */
+let settled = false;
+let hoverNode: number | null = null;
 let run: RunState | null = null;
 let state: BattleState | null = null;
 let renderer: Renderer | null = null;
 const station = new StationRenderer(canvas);
+const starmap = new StarmapRenderer(canvas);
 
 let paused = true;
 let selectedWeapon: number | null = null;
@@ -55,8 +67,8 @@ function say(text: string): void {
 }
 
 function startBattle(): void {
-  if (!run) return;
-  state = createBattle(battleSeed(run), battleLoadout(run), STAGES[run.stage]);
+  if (!run || !run.enemy) return;
+  state = createBattle(battleSeed(run), battleLoadout(run), run.enemy);
   renderer = new Renderer(canvas, state);
   screen = 'battle';
   paused = true;
@@ -69,12 +81,38 @@ function startBattle(): void {
 function beginRun(): void {
   const { loadout, healAfterWin } = loadoutFromProfile(profile);
   run = startRun(Date.now() & 0x7fffffff, loadout, healAfterWin);
+  settled = false;
   profile.runs++;
   saveProfile(profile);
-  startBattle();
+  toMap();
+}
+
+function toMap(): void {
+  state = null;
+  renderer = null;
+  hoverNode = null;
+  screen = 'map';
+}
+
+/** Bucht die Kristalle ins Profil, sobald der Durchlauf endet (nur einmal). */
+function settle(): void {
+  if (!run || settled || (run.status !== 'won' && run.status !== 'lost')) return;
+  settled = true;
+  profile.crystals += payout(run);
+  if (run.status === 'won') profile.wins++;
+  saveProfile(profile);
+}
+
+/** Nach einer Aktion auf der Karte: in den Kampf wechseln oder das Ende verbuchen. */
+function afterRunChange(): void {
+  if (!run) return;
+  settle();
+  if (run.status === 'fighting') startBattle();
 }
 
 function toBase(): void {
+  settle();
+  stage.style.cursor = '';
   run = null;
   state = null;
   renderer = null;
@@ -117,8 +155,24 @@ const hud = new Hud(hudRoot, floatRoot, (act, data, secondary) => {
     case 'reward':
       if (run && !secondary) {
         chooseReward(run, data.id as RewardId);
-        startBattle();
+        toMap();
       }
+      break;
+    case 'event':
+      if (run && !secondary) chooseEventOption(run, Number(data.id));
+      settle();
+      break;
+    case 'eventdone':
+      if (run && !secondary) {
+        finishEvent(run);
+        afterRunChange();
+      }
+      break;
+    case 'shopbuy':
+      if (run && !secondary && !buyItem(run, data.id as ShopItemId)) say('Nicht genug Kristalle');
+      break;
+    case 'shopleave':
+      if (run && !secondary) leaveShop(run);
       break;
     case 'home':
       if (!secondary) toBase();
@@ -184,12 +238,27 @@ function toView(ev: PointerEvent): { x: number; y: number } {
 }
 
 canvas.addEventListener('pointermove', (ev) => {
+  if (screen === 'map' && run) {
+    const p = toView(ev);
+    hoverNode = nodeAt(run, p.x, p.y)?.id ?? null;
+    stage.style.cursor = hoverNode !== null && run.map.nodes[run.node].links.includes(hoverNode) ? 'pointer' : '';
+    return;
+  }
   if (!state) return;
   const p = toView(ev);
   hoverRoom = roomAt('enemy', SHIPS[state.enemy.defId], p.x, p.y)?.id ?? null;
 });
 canvas.addEventListener('pointerleave', () => (hoverRoom = null));
 canvas.addEventListener('pointerdown', (ev) => {
+  if (screen === 'map' && run && ev.button === 0) {
+    const p = toView(ev);
+    const node = nodeAt(run, p.x, p.y);
+    if (node && run.status === 'map') {
+      if (jumpTo(run, node.id)) afterRunChange();
+      else if (node.id !== run.node) say('Dorthin führt von hier kein Sprungweg');
+    }
+    return;
+  }
   if (ev.button === 2) {
     selectedWeapon = null;
     return;
@@ -230,11 +299,7 @@ function handleEvents(): void {
     } else if (ev.type === 'destroyed') {
       // Ergebnis sofort verbuchen, damit nichts verloren geht, falls das Fenster geschlossen wird
       resolveBattle(run, state);
-      if (run.status === 'won' || run.status === 'lost') {
-        profile.crystals += payout(run);
-        if (run.status === 'won') profile.wins++;
-        saveProfile(profile);
-      }
+      settle();
       dialogAt = performance.now() + 1700;
       if (state.outcome === 'victory') setTimeout(() => music.sting('music/sieg.mp3'), 900);
     }
@@ -249,7 +314,10 @@ function battleDialog(): Dialog | null {
     return {
       title: 'SIEG',
       cls: 'ok',
-      lines: [`${enemy} zerstört · +${run.lastReward} Kristalle`, 'Wähle eine Belohnung:'],
+      lines: [
+        `${enemy} zerstört · ${formatChanges({ crystals: run.lastReward, ...run.lastLoot })}`,
+        'Wähle eine Belohnung:',
+      ],
       buttons: (Object.keys(REWARDS) as RewardId[]).map((id) => ({
         label: `${REWARDS[id].name}<br><span class="dim">${REWARDS[id].text}</span>`,
         act: 'reward',
@@ -259,9 +327,9 @@ function battleDialog(): Dialog | null {
   }
   if (run.status === 'won') {
     return {
-      title: 'DURCHLAUF GESCHAFFT',
+      title: 'SEKTOR GESCHAFFT',
       cls: 'hot',
-      lines: [`Alle ${STAGES.length} Gegner besiegt.`, `Du bringst ${payout(run)} Kristalle nach Hause.`],
+      lines: [`${enemy} ist besiegt, der Sektor gehört dir.`, `Du bringst ${payout(run)} Kristalle nach Hause.`],
       buttons: [{ label: 'Zur Heimatbasis', act: 'home' }],
     };
   }
@@ -270,7 +338,7 @@ function battleDialog(): Dialog | null {
       title: 'NIEDERLAGE',
       cls: 'warn',
       lines: [
-        `Dein Schiff wurde in Kampf ${run.stage + 1} zerstört.`,
+        `Dein Schiff wurde nach ${run.jumps} von ${JUMPS_TO_BOSS} Sprüngen zerstört.`,
         `Du behältst ${payout(run)} von ${run.crystals} Kristallen.`,
       ],
       buttons: [{ label: 'Zur Heimatbasis', act: 'home' }],
@@ -284,7 +352,7 @@ function frame(now: number): void {
   const dtReal = Math.min(0.1, (now - lastTime) / 1000);
   lastTime = now;
   if (message && now > messageUntil) message = null;
-  music.want(screen === 'battle' ? 'kampf' : 'basis');
+  music.want(screen === 'battle' ? 'kampf' : screen === 'map' ? 'karte' : 'basis');
   music.update(dtReal);
 
   if (screen === 'battle' && state && renderer && run) {
@@ -304,10 +372,14 @@ function frame(now: number): void {
         paused,
         selectedWeapon,
         message,
-        runLine: `Kampf ${run.stage + 1}/${STAGES.length} · ${run.crystals} Kristalle`,
+        runLine: `Sprung ${run.jumps}/${JUMPS_TO_BOSS} · ${run.crystals} Kristalle · ${run.fuel} Treibstoff`,
         dialog: dialogAt !== null && now >= dialogAt ? battleDialog() : null,
       }),
     );
+  } else if (screen === 'map' && run) {
+    starmap.scale = pixelScale;
+    starmap.draw(run, hoverNode, dtReal);
+    hud.set(renderMapHud(run, hoverNode !== null ? run.map.nodes[hoverNode] : null, message));
   } else {
     station.scale = pixelScale;
     station.draw(profile, dtReal);

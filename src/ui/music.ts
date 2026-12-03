@@ -2,6 +2,7 @@
 // nach der ersten Eingabe, deshalb startet die Musik beim ersten Klick oder Tastendruck.
 const TRACKS = {
   basis: 'music/basis.mp3',
+  karte: 'music/karte.mp3',
   kampf: 'music/kampf.mp3',
 } as const;
 export type TrackId = keyof typeof TRACKS;

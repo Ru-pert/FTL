@@ -13,7 +13,9 @@ export interface Dialog {
   /** Farbklasse des Titels: ok, warn oder hot. */
   cls: string;
   lines: string[];
-  buttons: { label: string; act: string; id?: string }[];
+  buttons: { label: string; act: string; id?: string; disabled?: boolean }[];
+  /** Breiteres Fenster mit linksbündigem Text (für Ereignisse). */
+  wide?: boolean;
 }
 
 export interface HudView {
@@ -87,12 +89,16 @@ function weaponCard(state: BattleState, index: number, selected: boolean): strin
   </div>`;
 }
 
-function dialogHtml(dialog: Dialog): string {
-  return `<div class="overlay"><div class="dialog">
+export function dialogHtml(dialog: Dialog): string {
+  return `<div class="overlay"><div class="dialog ${dialog.wide ? 'wide' : ''}">
     <div class="title ${dialog.cls}">${dialog.title}</div>
     ${dialog.lines.map((line) => `<div>${line}</div>`).join('')}
     <div class="buttons">${dialog.buttons
-      .map((b) => `<div class="button click" data-act="${b.act}" data-id="${b.id ?? ''}">${b.label}</div>`)
+      .map((b) =>
+        b.disabled
+          ? `<div class="button disabled">${b.label}</div>`
+          : `<div class="button click" data-act="${b.act}" data-id="${b.id ?? ''}">${b.label}</div>`,
+      )
       .join('')}</div>
   </div></div>`;
 }
